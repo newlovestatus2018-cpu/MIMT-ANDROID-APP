@@ -1,3 +1,4 @@
+
 package com.mimt.facultyportal;
 
 import android.Manifest;
@@ -9,22 +10,20 @@ import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.WebResourceError;
 import android.webkit.PermissionRequest;
 import android.webkit.DownloadListener;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends Activity {
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+
     private static final int FILE_REQUEST = 100;
     private static final int PERMISSION_REQUEST = 101;
 
@@ -55,17 +54,10 @@ public class MainActivity extends AppCompatActivity {
         settings.setGeolocationEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(true);
-        settings.setSupportMultipleWindows(false);
         settings.setLoadsImagesAutomatically(true);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(
-                    WebView view, WebResourceRequest request) {
-                return false;
-            }
-        });
+        webView.setWebViewClient(new WebViewClient());
 
         webView.setWebChromeClient(new WebChromeClient() {
 
@@ -91,13 +83,10 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 runOnUiThread(() -> {
-                    boolean cameraAllowed =
-                            ContextCompat.checkSelfPermission(
-                                    MainActivity.this,
-                                    Manifest.permission.CAMERA
-                            ) == PackageManager.PERMISSION_GRANTED;
-
-                    if (cameraAllowed) {
+                    if (ContextCompat.checkSelfPermission(
+                            MainActivity.this,
+                            Manifest.permission.CAMERA
+                    ) == PackageManager.PERMISSION_GRANTED) {
                         request.grant(request.getResources());
                     } else {
                         request.deny();
@@ -107,7 +96,7 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public boolean onShowFileChooser(
-                    WebView webView,
+                    WebView view,
                     ValueCallback<Uri[]> callback,
                     FileChooserParams params) {
 
@@ -117,19 +106,14 @@ public class MainActivity extends AppCompatActivity {
 
                 fileCallback = callback;
 
-                Intent intent = params.createIntent();
-
                 try {
-                    startActivityForResult(
-                            intent,
-                            FILE_REQUEST
-                    );
+                    Intent intent = params.createIntent();
+                    startActivityForResult(intent, FILE_REQUEST);
+                    return true;
                 } catch (Exception e) {
                     fileCallback = null;
                     return false;
                 }
-
-                return true;
             }
         });
 
@@ -156,10 +140,10 @@ public class MainActivity extends AppCompatActivity {
             Uri[] results = null;
 
             if (resultCode == Activity.RESULT_OK && data != null) {
-                Uri result = data.getData();
+                Uri uri = data.getData();
 
-                if (result != null) {
-                    results = new Uri[]{result};
+                if (uri != null) {
+                    results = new Uri[]{uri};
                 }
             }
 
@@ -176,4 +160,13 @@ public class MainActivity extends AppCompatActivity {
             super.onBackPressed();
         }
     }
-  }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+}
