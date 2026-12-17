@@ -1,1 +1,0 @@
-# MIMT-ANDROID-APP
