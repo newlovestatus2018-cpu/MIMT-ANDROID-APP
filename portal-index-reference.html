@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIMT Faculty Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#14243b;--blue:#2457c5;--bg:#f3f6fb;--ink:#182235;--muted:#65738a;--line:#dce4ef;--white:#fff;--red:#b42318;--green:#067647}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--navy);color:white;padding:18px 16px}header h1{font-size:21px;margin:0}header p{margin:5px 0 0;color:#d8e2f0;font-size:13px}
+main{max-width:900px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:15px;box-shadow:0 3px 12px #14243b0a}
+h2{font-size:18px;margin:0 0 14px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
+button{border:0;border-radius:9px;padding:12px 15px;background:var(--blue);color:white;font-weight:700;font:inherit;cursor:pointer;margin:8px 7px 0 0}
+button.secondary{background:#e9eef7;color:var(--navy)}button.danger{background:#a52828}button:disabled{opacity:.55;cursor:not-allowed}
+small,.muted{color:var(--muted)}.hidden{display:none!important}.msg{padding:10px;border-radius:9px;background:#eff6ff;margin:10px 0}.error{background:#fff1f0;color:var(--red)}.success{background:#ecfdf3;color:var(--green)}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}nav button{margin:0}.item{padding:12px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}
+.warn{background:#fff7e6;border:1px solid #f3d18a;color:#7a4b00;padding:10px;border-radius:9px;margin-top:10px;font-size:13px}
+.money{font-size:20px;font-weight:800;color:var(--green)}.summary{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#e9eef7;font-size:12px;font-weight:700}.late{background:#fff1f0;color:var(--red)}.ontime{background:#ecfdf3;color:var(--green)}
+.app-download{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:0;padding:14px 16px;background:#067647;color:#fff;text-decoration:none;border-radius:11px;font-weight:800;text-align:center}
+.app-download:active{opacity:.85}.download-note{text-align:center;font-size:12px;color:var(--muted);margin:8px 0 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header><h1>🏫 MIMT Faculty Portal</h1><p>Modern Education Complex · Dadabari, Kota</p></header>
+<main>
+<div id="notice" class="msg">साझा पोर्टल लॉगिन और रजिस्ट्रेशन।</div>
+<section id="auth">
+<div class="card">
+<h2>🔐 Login</h2>
+<label>Email ID</label><input id="loginId" type="email" placeholder="अपनी Email ID लिखें" autocomplete="username">
+<label>Password</label><input id="loginPass" type="password" placeholder="Password">
+<button id="loginBtn">Login</button>
+<button class="secondary" id="forgotBtn">Forgot Password</button>
+<button class="secondary" id="showReg">📝 New Faculty Registration</button>
+</div>
+<!-- APK download button: publish the APK at the GitHub release URL below after building it. -->
+<div class="card">
+<a class="app-download" href="https://github.com/newlovestatus2018-cpu/MIMT-FACULTY-PORTAL-/releases/latest/download/MIMT-Faculty-Portal.apk" download>
+📲 Android App Download (APK)
+</a>
+<p class="download-note">मोबाइल में MIMT Faculty Portal ऐप इंस्टॉल करें।</p>
+</div>
+<div class="card hidden" id="regCard">
+<h2>📝 नया Faculty Registration</h2>
+<label>पूरा नाम</label><input id="regName" placeholder="अपना पूरा नाम">
+<label>Email ID (अनिवार्य)</label><input id="regEmail" type="email" placeholder="अपनी Email ID लिखें" autocomplete="email">
+<label>मोबाइल नंबर (अनिवार्य)</label><input id="regPhone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+<label>Password</label><input id="regPass" type="password" placeholder="कम से कम 8 अक्षर">
+<label>Confirm Password</label><input id="regPass2" type="password" placeholder="Password दोबारा लिखें">
+<button id="regBtn">Register</button><button class="secondary" id="hideReg">वापस Login</button>
+<p class="muted">रजिस्ट्रेशन के बाद बिना Admin Approval के लॉगिन होगा। Email और मोबाइल नंबर दोनों अनिवार्य हैं।</p>
+</div>
+<div class="card hidden" id="resetCard">
+<h2>🔑 नया Owner Password सेट करें</h2>
+<label>नया Password</label><input id="newPass" type="password" autocomplete="new-password" placeholder="कम से कम 8 अक्षर">
+<label>Confirm Password</label><input id="newPass2" type="password" autocomplete="new-password" placeholder="Password दोबारा लिखें">
+<button id="savePassBtn">नया Password सेव करें</button>
+</div>
+</section>
+<section id="app" class="hidden">
+<div class="card">
+<div class="row"><div><h2 id="welcome">Dashboard</h2><small id="roleText"></small></div><div style="text-align:right"><button class="secondary" id="logoutBtn">Logout</button></div></div>
+</div>
+<nav id="tabs"></nav>
+<div id="view"></div>
+</section>
+</main>
+<footer>MIMT Faculty Portal · सुरक्षित लॉगिन के लिए अपना Password किसी से साझा न करें।</footer>
+<script>
+const SUPABASE_URL='https://gphopssqakubswmtwnjw.supabase.co';
+const SUPABASE_KEY='sb_publishable_bFPiWFEOh8mNquxHfYXm8A_yEYpCSvK';
+const ADMIN_EMAIL='Newlovestatus2018@gmail.com';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let me=null,profile=null,tab='home';
+const LATE_WARNING='जो भी फैकल्टी निर्धारित Reporting Time पर नहीं पहुँचेगी, उसकी अगली बार ड्यूटी नहीं लगाई जाएगी। कृपया समय का विशेष ध्यान रखें। समय पर रिपोर्ट करना अनिवार्य है।';
+const $=id=>document.getElementById(id);
+function say(t,kind=''){const n=$('notice');n.textContent=t;n.className='msg '+kind;}
+function validEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+function validPhone(p){return /^[6-9]\d{9}$/.test(p);}
+async function login(){
+ const email=$('loginId').value.trim().toLowerCase(),pass=$('loginPass').value;
+ if(!validEmail(email)||!pass)return say('सही Email ID और Password भरें।','error');
+ const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+ if(error)return say('Login नहीं हुआ: '+error.message,'error');
+ await loadProfile(data.user);
+}
+async function register(){
+ const name=$('regName').value.trim(),email=$('regEmail').value.trim().toLowerCase(),phone=$('regPhone').value.trim(),p=$('regPass').value,p2=$('regPass2').value;
+ if(!name)return say('पूरा नाम लिखें।','error');
+ if(!validEmail(email))return say('सही Email ID लिखें।','error');
+ if(!validPhone(phone))return say('सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।','error');
+ if(p.length<8)return say('Password कम से कम 8 अक्षर का रखें।','error');
+ if(p!==p2)return say('दोनों Password एक जैसे नहीं हैं।','error');
+ $('regBtn').disabled=true;
+ const {data,error}=await sb.auth.signUp({email,password:p,options:{data:{full_name:name,login_id:phone,phone}}});
+ $('regBtn').disabled=false;
+ if(error)return say('Registration नहीं हुआ: '+error.message,'error');
+ if(!data.session){return say('अकाउंट बन गया है, लेकिन Supabase में Email Confirmation चालू है। Dashboard → Authentication → Sign In / Providers → Email में Confirm email बंद करें, फिर लॉगिन करें।','error');}
+ const {error:rpcErr}=await sb.rpc('register_faculty_profile',{p_login_id:phone,p_full_name:name});
+ if(rpcErr)return say('Auth अकाउंट बन गया, लेकिन प्रोफाइल सेव नहीं हुई: '+rpcErr.message+' । SQL सेटअप जाँचें, फिर इसी Email ID से लॉगिन करें।','error');
+ say('Registration सफल! अब लॉगिन हो रहा है।','success');await loadProfile(data.user);
+}
+async function loadProfile(user){
+ const {data,error}=await sb.from('portal_profiles').select('id,login_id,full_name,role').eq('id',user.id).maybeSingle();
+ if(error||!data){say('लॉगिन हुआ, लेकिन Portal Profile नहीं मिली। Admin से सेटअप जाँचें।','error');await sb.auth.signOut();return;}
+ me=user;profile=data;$('auth').classList.add('hidden');$('app').classList.remove('hidden');
+ $('welcome').textContent='नमस्ते, '+data.full_name;$('roleText').textContent=data.role==='admin'?'Admin':'Faculty';
+ renderTabs();await showTab('home');say('लॉगिन सफल।','success');
+}
+function renderTabs(){
+ const names=profile.role==='admin'?[['home','Dashboard'],['faculty','Faculty'],['duty','Duty Assign'],['exams','Exam Schedule'],['requests','Requests']]:[['home','Dashboard'],['duty','My Duties'],['exams','Exam Schedule'],['attendance','Attendance'],['requests','My Requests']];
+ $('tabs').innerHTML=names.map(([k,v])=>`<button class="${tab===k?'':'secondary'}" data-tab="${k}">${v}</button>`).join('');
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+}
+async function rows(table,order='created_at'){let q=sb.from(table).select('*').order(order,{ascending:false});let {data,error}=await q;if(error)throw error;return data||[]}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function makePhotoBlob(file){
+ if(!file||!file.type.startsWith('image/'))throw new Error('कृपया कैमरे से फोटो लें।');
+ if(file.size>12*1024*1024)throw new Error('फोटो 12 MB से छोटी होनी चाहिए।');
+ const dataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('फोटो पढ़ी नहीं जा सकी।'));r.readAsDataURL(file);});
+ const img=new Image();img.src=dataUrl;await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('फोटो खुल नहीं सकी।'));});
+ const scale=Math.min(1,1280/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+ return await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+}
+function dutyCard(d,admin=false,payment=null){
+ const checkin=d.checked_in_at?`<p><span class="pill ${d.is_late?'late':'ontime'}">${d.is_late?'Late Check-in':'समय पर Check-in'}</span> <small>${esc(d.checked_in_at)}</small></p>`:'';
+ const action=!admin&&!d.checked_in_at?`<label>कैम्पस पहुँचकर अपनी फोटो लें (अनिवार्य)</label><input id="photo-${esc(d.id)}" type="file" accept="image/*" capture="user" required><button data-checkin="${esc(d.id)}">फोटो के साथ Check-in करें</button>`:'';
+ const photo=d.checkin_photo_url?`<div class="summary"><b>Check-in Photo</b><br><a href="${esc(d.checkin_photo_url)}" target="_blank" rel="noopener"><img src="${esc(d.checkin_photo_url)}" alt="Check-in Photo" style="width:150px;max-width:100%;height:auto;border-radius:10px;margin-top:8px"></a></div>`:'';
+ let pay='';
+ if(admin&&(payment||d.checked_in_at)){
+  pay=payment?`<div class="summary"><b>Payment: ₹${Number(payment.amount).toFixed(2)}</b> · <span class="pill">${payment.status==='paid'?'Paid':'Pending'}</span><br><small>Payment Date: ${esc(payment.payment_date||'—')}</small></div>`:`<div class="summary"><b>इस Check-in की Payment दर्ज करें</b><label>रकम (₹)</label><input type="number" min="0" step="0.01" id="amount-${esc(d.id)}" placeholder="रकम लिखें"><label>Payment Date</label><input type="date" id="paydate-${esc(d.id)}" value="${new Date().toISOString().slice(0,10)}"><label>Status</label><select id="paystatus-${esc(d.id)}"><option value="pending">Pending</option><option value="paid">Paid</option></select><button data-add-payment="${esc(d.id)}">Payment सेव करें</button></div>`;
+ }
+ const clear=admin&&d.checked_in_at?`<button class="danger" data-clear-checkin="${esc(d.id)}">केवल Check-in History हटाएँ</button>`:'';
+ return `<div class="item"><b>${esc(d.duty_title||'Duty')}</b><br><small>तारीख: ${esc(d.duty_date||'')}</small><br><small>शिफ्ट: ${esc(d.shift_name||'पुरानी Duty')}</small><br><small>लैब: ${esc(d.lab_name||'निर्धारित नहीं')}</small><br><small>स्थान: ${esc(d.venue||'MIMT Campus')}</small><br><small>Reporting Time: ${esc((d.reporting_time||'07:30:00').toString().slice(0,5))}</small>${checkin}${photo}${action}${pay}${clear}<div class="warn">${LATE_WARNING}</div></div>`;
+}
+function paymentSummary(ds,fs=[],admin=false,pays=[]){
+ const total=pays.reduce((n,p)=>n+Number(p.amount||0),0),paid=pays.filter(p=>p.status==='paid').reduce((n,p)=>n+Number(p.amount||0),0),pending=total-paid;
+ const facultyName=id=>fs.find(f=>f.id===id)?.full_name||'Faculty';
+ const monthLabel=value=>{if(!value)return 'तारीख उपलब्ध नहीं';const d=new Date(value+'T00:00:00');return isNaN(d)?'तारीख उपलब्ध नहीं':d.toLocaleDateString('hi-IN',{month:'long',year:'numeric'});};
+ const grouped=list=>{const groups={};list.forEach(p=>{const key=(p.payment_date||'').slice(0,7)||'unknown';(groups[key]??=[]).push(p);});return Object.keys(groups).sort((a,b)=>b.localeCompare(a)).map(key=>({key,items:groups[key]}));};
+ if(admin){
+  const monthly=grouped(pays).map(g=>`<h3>${g.key==='unknown'?'तारीख उपलब्ध नहीं':monthLabel(g.key+'-01')}</h3>${g.items.map(p=>{const d=ds.find(x=>String(x.id)===String(p.duty_id));return `<div class="item"><b>${esc(facultyName(p.faculty_id))}</b> · ₹${Number(p.amount).toFixed(2)} · ${p.status==='paid'?'Paid':'Pending'}<br><small>${esc(d?.duty_title||'Duty')} · Duty: ${esc(d?.duty_date||'रिकॉर्ड सुरक्षित')} · Payment: ${esc(p.payment_date||'—')}</small></div>`;}).join('')}`).join('');
+  return `<div class="card"><h2>💰 सभी Faculty की Month-wise Payment History</h2><p>कुल दर्ज Payment: <b>₹${total.toFixed(2)}</b> · Paid: <b>₹${paid.toFixed(2)}</b> · Pending: <b>₹${pending.toFixed(2)}</b></p>${monthly||'<p>अभी कोई Payment दर्ज नहीं है।</p>'}</div>`;
+ }
+ const mine=pays.filter(p=>p.faculty_id===me.id),mt=mine.reduce((n,p)=>n+Number(p.amount||0),0),mp=mine.filter(p=>p.status==='paid').reduce((n,p)=>n+Number(p.amount||0),0);
+ const monthly=grouped(mine).map(g=>`<h3>${g.key==='unknown'?'तारीख उपलब्ध नहीं':monthLabel(g.key+'-01')}</h3>${g.items.map(p=>{const d=ds.find(x=>String(x.id)===String(p.duty_id));return `<div class="item"><b>₹${Number(p.amount).toFixed(2)}</b> · ${p.status==='paid'?'Paid':'Pending'}<br><small>${esc(d?.duty_title||'Duty')} · Duty: ${esc(d?.duty_date||'रिकॉर्ड सुरक्षित')} · Payment: ${esc(p.payment_date||'—')}</small></div>`;}).join('')}`).join('');
+ return `<div class="card"><h2>💰 मेरा Month-wise Duty Payment</h2><span class="money">₹${mt.toFixed(2)}</span><p>Paid: <b>₹${mp.toFixed(2)}</b> · Pending: <b>₹${(mt-mp).toFixed(2)}</b></p>${monthly||'<p>अभी कोई Payment रिकॉर्ड नहीं है।</p>'}</div>`;
+}
+async function showTab(t){tab=t;renderTabs();const v=$('view');v.innerHTML='<div class="card">लोड हो रहा है…</div>';
+try{
+ if(t==='home'){
+  let dq=sb.from('portal_duties').select('*');if(profile.role!=='admin')dq=dq.eq('faculty_id',me.id);
+  const [{data:ds,error:de},es]=await Promise.all([dq,rows('portal_exams','exam_date')]);if(de)throw de;
+  v.innerHTML=`<div class="card"><h2>📌 ${profile.role==='admin'?'Admin Dashboard':'Faculty Dashboard'}</h2><p>Exam Schedule: ${es.length} · ${profile.role==='admin'?'कुल Duties':'आपकी Duties'}: ${(ds||[]).length}</p><p class="muted">${profile.role==='faculty'?'आपको केवल आपकी जानकारी दिखाई जाती है।':'यहाँ से Faculty, Duty और Exam Schedule संभालें।'}</p></div>`+(profile.role==='faculty'?`<div class="card"><h2>अपना नाम बदलें</h2><label>पूरा नाम</label><input id="editFacultyName" value="${esc(profile.full_name)}" maxlength="100"><button id="saveFacultyName">नाम सेव करें</button></div>`:'');
+  if($('saveFacultyName'))$('saveFacultyName').onclick=async()=>{const name=$('editFacultyName').value.trim();if(!name)return say('कृपया अपना नाम लिखें।','error');$('saveFacultyName').disabled=true;const {error}=await sb.from('portal_profiles').update({full_name:name}).eq('id',me.id);if(error){$('saveFacultyName').disabled=false;return say('नाम सेव नहीं हुआ: '+error.message,'error');}const {error:authError}=await sb.auth.updateUser({data:{full_name:name}});profile.full_name=name;$('welcome').textContent='नमस्ते, '+name;$('saveFacultyName').disabled=false;say(authError?'नाम Portal में सेव हो गया; Auth प्रोफाइल अपडेट नहीं हुई: '+authError.message:'आपका नाम सफलतापूर्वक बदल गया।','success');};
+ }
+ if(t==='faculty'){
+  const fs=await rows('portal_profiles','full_name');v.innerHTML='<div class="card"><h2>Faculty List</h2>'+fs.filter(x=>x.role==='faculty').map(x=>`<div class="item"><b>${esc(x.full_name)}</b><br><small>Login ID: ${esc(x.login_id)}</small></div>`).join('')+'</div>';
+ }
+ if(t==='duty'){
+  let dutyQuery=sb.from('portal_duties').select('*').order('duty_date',{ascending:false});
+  if(profile.role!=='admin')dutyQuery=dutyQuery.eq('faculty_id',me.id);
+  const [{data:ds,error:dsErr},fs]=await Promise.all([dutyQuery,profile.role==='admin'?rows('portal_profiles','full_name'):Promise.resolve([])]);
+  if(dsErr)throw dsErr;
+  const pays=await rows('portal_duty_payments','created_at');
+  const displayDuties=await Promise.all((ds||[]).map(async d=>{if(!d.checkin_photo_path)return d;const {data}=await sb.storage.from('duty-checkin-photos').createSignedUrl(d.checkin_photo_path,3600);return {...d,checkin_photo_url:data?.signedUrl||''};}));
+  const paymentFor=id=>pays.find(p=>String(p.duty_id)===String(id));
+  v.innerHTML=(profile.role==='admin'?`<div class="card"><h2>नई Duty Assign करें</h2><label>Faculty</label><select id="dFaculty">${fs.filter(x=>x.role==='faculty').map(x=>`<option value="${esc(x.id)}">${esc(x.full_name)} (${esc(x.login_id)})</option>`).join('')}</select><label>Duty</label><input id="dTitle" placeholder="जैसे Exam Duty - Room 2"><div class="row"><div><label>तारीख</label><input id="dDate" type="date"></div><div><label>शिफ्ट</label><select id="dShift"><option value="शिफ्ट 1">शिफ्ट 1</option><option value="शिफ्ट 2">शिफ्ट 2</option><option value="शिफ्ट 3">शिफ्ट 3</option></select></div><div><label>Lab Name</label><input id="dLab" placeholder="जैसे Computer Lab / Lab 1"></div></div><div class="row"><div><label>Reporting Time</label><input id="dTime" type="time" value="07:30"></div><div><label>Venue</label><input id="dVenue" value="MIMT Campus"></div></div><button id="saveDuty">Duty Assign करें</button><p class="muted">डिफ़ॉल्ट Reporting Time 07:30 AM है।</p></div>`:'')+paymentSummary(displayDuties,fs,profile.role==='admin',pays)+`<div class="card"><h2>${profile.role==='admin'?'सभी Duties':'मेरी Duties / Notifications'}</h2>${displayDuties.map(d=>dutyCard(d,profile.role==='admin',paymentFor(d.id))).join('')||'अभी कोई Duty नहीं है।'}</div>`;
+  if($('saveDuty'))$('saveDuty').onclick=async()=>{
+   const facultyId=$('dFaculty').value,title=$('dTitle').value.trim(),date=$('dDate').value,shift=$('dShift').value,lab=$('dLab').value.trim(),time=$('dTime').value||'07:30',venue=$('dVenue').value.trim()||'MIMT Campus';
+   if(!facultyId||!title||!date||!lab)return say('Faculty, Duty, तारीख और Lab Name भरें।','error');
+   $('saveDuty').disabled=true;
+   const {data:lateRows,error:lateErr}=await sb.from('portal_duties').select('id,duty_date,is_late').eq('faculty_id',facultyId).eq('is_late',true).limit(1);
+   if(lateErr){$('saveDuty').disabled=false;return say('Late रिकॉर्ड जाँच नहीं सका: '+lateErr.message,'error');}
+   const {error}=await sb.from('portal_duties').insert({faculty_id:facultyId,duty_title:title,duty_date:date,shift_name:shift,lab_name:lab,reporting_time:time,venue});
+   $('saveDuty').disabled=false;
+   if(error)say('Duty सेव नहीं हुई: '+error.message,'error');else{say(lateRows&&lateRows.length?'Duty Assign हो गई। चेतावनी: इस Faculty का पिछला Check-in Late था। Faculty को Warning दिखाई जाएगी।':'Duty Assign हो गई। Faculty के पोर्टल में Notification दिखाई देगा।','success');showTab('duty');}
+  };
+  v.querySelectorAll('[data-checkin]').forEach(btn=>btn.onclick=async()=>{
+   const id=btn.dataset.checkin,fileInput=$('photo-'+id),file=fileInput?.files?.[0];
+   if(!file)return say('Check-in से पहले कैम्पस पहुँचकर अपनी फोटो लें।','error');
+   btn.disabled=true;
+   let photoPath='';
+   try{
+    const blob=await makePhotoBlob(file);
+    if(!blob)throw new Error('फोटो तैयार नहीं हुई। दोबारा फोटो लें।');
+    photoPath=me.id+'/'+id+'-'+Date.now()+'.jpg';
+    const {error:uploadError}=await sb.storage.from('duty-checkin-photos').upload(photoPath,blob,{contentType:'image/jpeg',upsert:false});
+    if(uploadError)throw new Error('फोटो अपलोड नहीं हुई: '+uploadError.message);
+    const {data,error}=await sb.rpc('faculty_duty_checkin',{p_duty_id:id,p_photo_path:photoPath});
+    if(error){await sb.storage.from('duty-checkin-photos').remove([photoPath]);throw new Error('Duty Check-in नहीं हुआ: '+error.message);}
+    say(data&&data.is_late?'फोटो के साथ Check-in Late दर्ज हुआ।':'फोटो के साथ Check-in सफलतापूर्वक दर्ज हुआ।','success');showTab('duty');
+   }catch(err){btn.disabled=false;say(err.message||String(err),'error');}
+  });
+  if(profile.role==='admin'){
+   v.querySelectorAll('[data-add-payment]').forEach(btn=>btn.onclick=async()=>{
+    const id=btn.dataset.addPayment,amount=Number($('amount-'+id).value),payment_date=$('paydate-'+id).value,status=$('paystatus-'+id).value;
+    if(!Number.isFinite(amount)||amount<0||!payment_date)return say('सही Payment रकम और तारीख भरें।','error');
+    btn.disabled=true;const duty=(ds||[]).find(d=>String(d.id)===String(id));
+    if(!duty){btn.disabled=false;return say('इस Duty का रिकॉर्ड नहीं मिला। पेज Refresh करके दोबारा कोशिश करें।','error');}
+    const {error}=await sb.from('portal_duty_payments').insert({duty_id:id,faculty_id:duty.faculty_id,amount,payment_date,status});
+    if(error){btn.disabled=false;return say('Payment सेव नहीं हुई: '+error.message,'error');}
+    say('इस Check-in की Payment सेव हो गई।','success');showTab('duty');
+   });
+   v.querySelectorAll('[data-clear-checkin]').forEach(btn=>btn.onclick=async()=>{
+    if(!confirm('सिर्फ Check-in History हटेगी। Duty और Payment History सुरक्षित रहेंगी। जारी रखें?'))return;
+    btn.disabled=true;
+    const {error}=await sb.rpc('admin_clear_duty_checkin',{p_duty_id:btn.dataset.clearCheckin});
+    if(error){btn.disabled=false;return say('Check-in History नहीं हटी: '+error.message,'error');}
+    say('केवल Check-in History हटाई गई। Payment History सुरक्षित है।','success');showTab('duty');
+   });
+  }
+ }
+ if(t==='exams'){
+  const es=await rows('portal_exams','exam_date');v.innerHTML=(profile.role==='admin'?`<div class="card"><h2>Exam Schedule जोड़ें</h2><label>Exam का नाम</label><input id="eName" placeholder="Exam name"><label>तारीख</label><input id="eDate" type="date"><button id="saveExam">Schedule Publish करें</button></div>`:'')+`<div class="card"><h2>Exam Schedule</h2>${es.map(e=>`<div class="item"><b>${esc(e.exam_name)}</b><br><small>${esc(e.exam_date||'')}</small></div>`).join('')||'कोई Exam Schedule नहीं है।'}</div>`;
+  if($('saveExam'))$('saveExam').onclick=async()=>{const {error}=await sb.from('portal_exams').insert({exam_name:$('eName').value.trim(),exam_date:$('eDate').value});if(error)say(error.message,'error');else{say('Exam Schedule publish हो गया।','success');showTab('exams');}};
+ }
+ if(t==='attendance'){
+  const as=await rows('portal_attendance');const mine=as.filter(a=>a.faculty_id===me.id);
+  v.innerHTML=`<div class="card"><h2>Attendance</h2><p>आज की सामान्य उपस्थिति के लिए Check In / Check Out दबाएँ। Duty का Check-in अलग से My Duties में करना अनिवार्य है। GPS अभी सक्रिय नहीं है।</p><button id="checkIn">Check In</button><button id="checkOut" class="secondary">Check Out</button></div><div class="card"><h2>मेरी Attendance</h2>${mine.map(a=>`<div class="item">In: ${esc(a.check_in)}<br>Out: ${esc(a.check_out||'अभी नहीं')}</div>`).join('')||'रिकॉर्ड नहीं है।'}</div>`;
+  $('checkIn').onclick=async()=>{const {error}=await sb.from('portal_attendance').insert({faculty_id:me.id,check_in:new Date().toISOString()});if(error)say(error.message,'error');else showTab('attendance');};
+  $('checkOut').onclick=async()=>{const a=mine.find(x=>!x.check_out);if(!a)return say('खुला Check In रिकॉर्ड नहीं मिला।','error');const {error}=await sb.from('portal_attendance').update({check_out:new Date().toISOString()}).eq('id',a.id);if(error)say(error.message,'error');else showTab('attendance');};
+ }
+ if(t==='requests'){
+  const rs=await rows('portal_requests');v.innerHTML=`<div class="card"><h2>${profile.role==='admin'?'Faculty Requests':'Request भेजें'}</h2>${profile.role==='faculty'?`<label>Request Type</label><select id="rType"><option>Leave</option><option>Duty Change</option><option>Problem</option></select><label>विवरण</label><textarea id="rMsg"></textarea><button id="sendReq">भेजें</button>`:''}${rs.map(r=>`<div class="item"><b>${esc(r.request_type)}</b> · ${esc(r.status)}<br>${esc(r.message)}</div>`).join('')||'कोई Request नहीं है।'}</div>`;
+  if($('sendReq'))$('sendReq').onclick=async()=>{const {error}=await sb.from('portal_requests').insert({faculty_id:me.id,request_type:$('rType').value,message:$('rMsg').value});if(error)say(error.message,'error');else{say('Request भेज दी गई।','success');showTab('requests');}};
+ }
+}catch(e){v.innerHTML=`<div class="card msg error">डेटा लोड नहीं हुआ: ${esc(e.message||e)}</div>`;}
+}
+$('loginBtn').onclick=login;$('regBtn').onclick=register;
+$('forgotBtn').onclick=async()=>{const email=$('loginId').value.trim().toLowerCase();if(!validEmail(email))return say('पहले ऊपर अपनी Email ID लिखें, फिर Forgot Password दबाएँ।','error');const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:'https://newlovestatus2018-cpu.github.io/MIMT-FACULTY-PORTAL2026-27/reset.html'});if(error)say('Reset email नहीं भेजा गया: '+error.message,'error');else say('इस Email ID पर Password Reset लिंक भेज दिया गया है।','success');};
+$('savePassBtn').onclick=async()=>{const p=$('newPass').value,p2=$('newPass2').value;if(p.length<8)return say('Password कम से कम 8 अक्षर का रखें।','error');if(p!==p2)return say('दोनों Password एक जैसे नहीं हैं।','error');$('savePassBtn').disabled=true;const {error}=await sb.auth.updateUser({password:p});$('savePassBtn').disabled=false;if(error)return say('Password सेव नहीं हुआ: '+error.message,'error');await sb.auth.signOut();$('resetCard').classList.add('hidden');$('auth').classList.remove('hidden');say('नया Password सेट हो गया। अब Email ID से Login करें।','success');};
+sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){ $('regCard').classList.add('hidden');$('resetCard').classList.remove('hidden');$('auth').classList.remove('hidden');$('app').classList.add('hidden');say('अब नया Password लिखकर सेव करें।','success');}});
+$('showReg').onclick=()=>$('regCard').classList.remove('hidden');$('hideReg').onclick=()=>$('regCard').classList.add('hidden');
+$('logoutBtn').onclick=async()=>{await sb.auth.signOut();me=profile=null;$('app').classList.add('hidden');$('auth').classList.remove('hidden');say('आप Logout हो गए।');};
+(async()=>{
+ const isRecovery=location.href.includes('type=recovery') || new URLSearchParams(location.search).has('code');
+ if(isRecovery){
+   $('app').classList.add('hidden');$('auth').classList.remove('hidden');
+   $('regCard').classList.add('hidden');$('resetCard').classList.remove('hidden');
+   say('ईमेल का Reset लिंक सही है। नीचे नया Password और Confirm Password भरकर सेव करें।','success');
+   const {error}=await sb.auth.getSession();
+   if(error)say('Reset session नहीं खुला: '+error.message+'। नया Reset Email मँगाएँ।','error');
+   return;
+ }
+ const {data}=await sb.auth.getSession();if(data.session)await loadProfile(data.session.user);
+})();
+</script>
+</body></html>
