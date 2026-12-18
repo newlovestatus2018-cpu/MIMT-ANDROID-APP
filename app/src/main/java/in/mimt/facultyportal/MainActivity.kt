@@ -1,5 +1,5 @@
 
-package in.mimt.facultyportal
+package `in`.mimt.facultyportal
 
 import android.app.Activity
 import android.content.Intent
