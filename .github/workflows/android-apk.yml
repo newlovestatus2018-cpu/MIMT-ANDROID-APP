@@ -1,4 +1,5 @@
-name: Build MIMT Faculty Portal APK
+name:   workflow_dispatch:
+  push:
 
 on:
   workflow_dispatch:
