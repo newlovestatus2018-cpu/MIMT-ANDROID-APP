@@ -25,65 +25,55 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        try {
-            webView = WebView(this)
+        webView = WebView(this)
 
-            webView.settings.javaScriptEnabled = true
-            webView.settings.domStorageEnabled = true
-            webView.settings.allowFileAccess = true
-            webView.settings.javaScriptCanOpenWindowsAutomatically = true
-            webView.settings.mediaPlaybackRequiresUserGesture = false
+        webView.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = true
+            javaScriptCanOpenWindowsAutomatically = true
+            mediaPlaybackRequiresUserGesture = false
+        }
 
-            webView.webViewClient = WebViewClient()
+        webView.webViewClient = WebViewClient()
 
-            webView.webChromeClient = object : WebChromeClient() {
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView?,
+                callback: ValueCallback<Array<Uri>>?,
+                params: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = callback
 
-                override fun onShowFileChooser(
-                    webView: WebView?,
-                    callback: ValueCallback<Array<Uri>>?,
-                    params: FileChooserParams?
-                ): Boolean {
+                return try {
+                    val intent = params?.createIntent()
+                        ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                            type = "*/*"
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                        }
 
+                    startActivityForResult(intent, FILE_REQUEST)
+                    true
+                } catch (e: Exception) {
                     fileCallback?.onReceiveValue(null)
-                    fileCallback = callback
-
-                    return try {
-                        val intent = params?.createIntent()
-                            ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                                type = "*/*"
-                                addCategory(Intent.CATEGORY_OPENABLE)
-                            }
-
-                        startActivityForResult(intent, FILE_REQUEST)
-                        true
-
-                    } catch (e: Exception) {
-                        fileCallback?.onReceiveValue(null)
-                        fileCallback = null
-                        Toast.makeText(
-                            this@MainActivity,
-                            "File picker error",
-                            Toast.LENGTH_SHORT
-                        ).show()
-                        false
-                    }
+                    fileCallback = null
+                    Toast.makeText(
+                        this@MainActivity,
+                        "File picker error",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    false
                 }
             }
+        }
 
-            setContentView(webView)
+        setContentView(webView)
 
-            if (savedInstanceState == null) {
-                webView.loadUrl(PORTAL_URL)
-            } else {
-                webView.restoreState(savedInstanceState)
-            }
-
-        } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Error: ${e.message}",
-                Toast.LENGTH_LONG
-            ).show()
+        if (savedInstanceState == null) {
+            webView.loadUrl(PORTAL_URL)
+        } else {
+            webView.restoreState(savedInstanceState)
         }
     }
 
@@ -100,9 +90,7 @@ class MainActivity : Activity() {
                 WebChromeClient.FileChooserParams.parseResult(
                     resultCode, data
                 )
-            } else {
-                null
-            }
+            } else null
 
             fileCallback?.onReceiveValue(result)
             fileCallback = null
@@ -124,4 +112,3 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
-
