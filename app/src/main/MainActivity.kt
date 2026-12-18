@@ -2,22 +2,30 @@
 package in.mimt.facultyportal
 
 import android.app.Activity
-import android.os.Bundle
-import android.webkit.WebChromeClient
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebSettings
-import android.webkit.ValueCallback
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.Toast
+import android.graphics.Color
+import android.view.Gravity
 
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
-    private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
+    private lateinit var rootLayout: FrameLayout
+    private var splashView: ImageView? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    private val fileRequestCode = 1001
 
     companion object {
-        private const val FILE_CHOOSER_REQUEST = 1001
         private const val PORTAL_URL =
             "https://newlovestatus2018-cpu.github.io/MIMT-FACULTY-PORTAL2026-27/"
     }
@@ -25,54 +33,121 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        webView = WebView(this)
-        setContentView(webView)
+        try {
+            rootLayout = FrameLayout(this)
 
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            databaseEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            cacheMode = WebSettings.LOAD_DEFAULT
-        }
+            webView = WebView(this)
 
-        webView.webViewClient = WebViewClient()
+            rootLayout.addView(
+                webView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
 
-        webView.webChromeClient = object : WebChromeClient() {
-            override fun onShowFileChooser(
-                webView: WebView?,
-                filePathCallback: ValueCallback<Array<Uri>>?,
-                fileChooserParams: FileChooserParams?
-            ): Boolean {
-                fileUploadCallback?.onReceiveValue(null)
-                fileUploadCallback = filePathCallback
+            val splash = ImageView(this).apply {
+                setImageResource(R.drawable.mimt_splash_logo)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.rgb(12, 28, 62))
+                setPadding(32, 64, 32, 64)
+            }
 
-                val intent = fileChooserParams?.createIntent()
-                    ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                        type = "*/*"
-                        addCategory(Intent.CATEGORY_OPENABLE)
+            splashView = splash
+
+            rootLayout.addView(
+                splash,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    Gravity.CENTER
+                )
+            )
+
+            setContentView(rootLayout)
+
+            webView.settings.javaScriptEnabled = true
+            webView.settings.domStorageEnabled = true
+            webView.settings.allowFileAccess = true
+            webView.settings.mediaPlaybackRequiresUserGesture = true
+
+            webView.webViewClient = object : WebViewClient() {
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    splashView?.let {
+                        rootLayout.removeView(it)
                     }
+                    splashView = null
+                }
 
-                return try {
-                    startActivityForResult(intent, FILE_CHOOSER_REQUEST)
-                    true
-                } catch (e: Exception) {
-                    fileUploadCallback?.onReceiveValue(null)
-                    fileUploadCallback = null
-                    false
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?
+                ): Boolean {
+                    val url = request?.url?.toString() ?: return false
+
+                    return !(url.startsWith("https://") ||
+                             url.startsWith("http://"))
                 }
             }
-        }
 
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState)
-        } else {
-            webView.loadUrl(PORTAL_URL)
+            webView.webChromeClient = object : WebChromeClient() {
+
+                override fun onShowFileChooser(
+                    webView: WebView?,
+                    filePathCallback: ValueCallback<Array<Uri>>?,
+                    fileChooserParams: FileChooserParams?
+                ): Boolean {
+
+                    fileCallback?.onReceiveValue(null)
+                    fileCallback = filePathCallback
+
+                    val chooserIntent =
+                        fileChooserParams?.createIntent()
+                            ?: Intent(Intent.ACTION_GET_CONTENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                            }
+
+                    return try {
+                        startActivityForResult(
+                            chooserIntent,
+                            fileRequestCode
+                        )
+                        true
+                    } catch (e: Exception) {
+                        fileCallback?.onReceiveValue(null)
+                        fileCallback = null
+
+                        Toast.makeText(
+                            this@MainActivity,
+                            "File picker open nahi hua",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        false
+                    }
+                }
+            }
+
+            if (savedInstanceState == null) {
+                webView.loadUrl(PORTAL_URL)
+            } else {
+                webView.restoreState(savedInstanceState)
+            }
+
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "App error: ${e.message}",
+                Toast.LENGTH_LONG
+            ).show()
+            finish()
         }
     }
 
-    @Deprecated("Deprecated in Android API")
+    @Deprecated("Deprecated Android API")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -80,24 +155,30 @@ class MainActivity : Activity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
-        if (requestCode == FILE_CHOOSER_REQUEST) {
-            val result = if (resultCode == RESULT_OK && data?.data != null) {
-                arrayOf(data.data!!)
-            } else {
-                null
-            }
+        if (requestCode == fileRequestCode) {
+            val result =
+                if (resultCode == Activity.RESULT_OK) {
+                    WebChromeClient.FileChooserParams.parseResult(
+                        resultCode,
+                        data
+                    )
+                } else {
+                    null
+                }
 
-            fileUploadCallback?.onReceiveValue(result)
-            fileUploadCallback = null
+            fileCallback?.onReceiveValue(result)
+            fileCallback = null
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
+        if (::webView.isInitialized) {
+            webView.saveState(outState)
+        }
         super.onSaveInstanceState(outState)
     }
 
-    @Deprecated("Deprecated in Android API")
+    @Deprecated("Deprecated Android API")
     override fun onBackPressed() {
         if (::webView.isInitialized && webView.canGoBack()) {
             webView.goBack()
